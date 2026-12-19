@@ -57,8 +57,8 @@
 (function(){
 var SVC='a3c87500-8ed3-4bdf-8a39-a01bebede295',DATA='a3c87501-8ed3-4bdf-8a39-a01bebede295',LIM='a3c87502-8ed3-4bdf-8a39-a01bebede295';
 var HAS_BT=!!(navigator.bluetooth);
-var L={chtWarn:400,chtDanger:450,spread:40,oilTWarn:230,oilTDanger:250,oilPDanger:5,oilPWarn:15,oilPWarnRpm:2000,voltsLow:12.5,voltsHigh:15.2};
-var C={ok:'#2ecc8f',warn:'#f5a623',bad:'#ff4d4f',track:'#1f262d',mute:'#8a96a3',txt:'#e8edf2'};
+var L={chtCold:250,chtWarn:400,chtDanger:450,spread:40,oilTWarn:230,oilTDanger:250,oilPDanger:5,oilPWarn:15,oilPWarnRpm:2000,voltsLow:12.5,voltsHigh:15.2};
+var C={cold:'#4fa3ff',ok:'#2ecc8f',warn:'#f5a623',bad:'#ff4d4f',track:'#1f262d',mute:'#8a96a3',txt:'#e8edf2'};
 var COLS=['#4fa3ff','#2ecc8f','#f5a623','#c58bff'];
 var H=[[],[],[],[]],ticks=0,CAP=150,dev=null,wake=null,lastLevel=0,audio=null;
 function $(i){return document.getElementById(i);}
@@ -82,7 +82,8 @@ var POS={1:{side:1,row:0},2:{side:1,row:1},3:{side:-1,row:0},4:{side:-1,row:1}};
 function drawEngine(j){
  var lo=100,hi=500,t=function(v){return cl((v-lo)/(hi-lo));};
  var s='<defs><linearGradient id="hg" x1="0" x2="1">'+
-  '<stop offset="0" stop-color="'+C.ok+'"/><stop offset="'+t(L.chtWarn-25)+'" stop-color="'+C.ok+'"/>'+
+  '<stop offset="0" stop-color="'+C.cold+'"/><stop offset="'+t(L.chtCold-30)+'" stop-color="'+C.cold+'"/>'+
+  '<stop offset="'+t(L.chtCold+20)+'" stop-color="'+C.ok+'"/><stop offset="'+t(L.chtWarn-25)+'" stop-color="'+C.ok+'"/>'+
   '<stop offset="'+t(L.chtWarn)+'" stop-color="'+C.warn+'"/><stop offset="'+t(L.chtDanger)+'" stop-color="'+C.bad+'"/>'+
   '<stop offset="1" stop-color="'+C.bad+'"/></linearGradient></defs>';
  // fan shroud / case in the middle
@@ -93,7 +94,7 @@ function drawEngine(j){
  s+='<rect x="186" y="194" width="28" height="12" rx="3" fill="#46515e" stroke="#7d8a98"/><circle cx="200" cy="216" r="12" fill="#2c343e" stroke="#7d8a98"/>';
  for(var n=1;n<=4;n++){
   var P=POS[n],v=j.cht[n-1],f=j.fault[n-1];
-  var col=(f||v===null)?C.mute:v>=L.chtDanger?C.bad:v>=L.chtWarn?C.warn:C.ok;
+  var col=(f||v===null)?C.mute:v>=L.chtDanger?C.bad:v>=L.chtWarn?C.warn:v<L.chtCold?C.cold:C.ok;
   var y=30+P.row*82,cx=P.side>0?242:98,w=60,h=74;
   // cylinder with cooling fins, tinted by temperature
   s+='<rect x="'+cx+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="6" fill="'+col+'" fill-opacity="'+(f||v===null?0.08:0.22)+'" stroke="'+col+'" stroke-width="1.5"/>';
@@ -101,8 +102,8 @@ function drawEngine(j){
   s+='<text x="'+(cx+w/2)+'" y="'+(y+h/2+9)+'" text-anchor="middle" font-size="26" font-weight="700" fill="'+col+'" fill-opacity=".9">'+n+'</text>';
   // reading beside the cylinder
   var tx=P.side>0?310:6,anchor='start';
-  var txt=f?'FAULT':(v===null?'\u2014':Math.round(v)+'\u00b0');
-  s+='<text x="'+tx+'" y="'+(y+24)+'" font-size="'+(f?17:24)+'" font-weight="600" fill="'+(f||v===null?C.mute:C.txt)+'" font-family="ui-monospace,Menlo,monospace">'+txt+'</text>';
+  var txt=f?'0\u00b0':(v===null?'\u2014':Math.round(v)+'\u00b0');
+  s+='<text x="'+tx+'" y="'+(y+24)+'" font-size="24" font-weight="600" fill="'+(f||v===null?C.mute:C.txt)+'" font-family="ui-monospace,Menlo,monospace">'+txt+'</text>';
   // small green-to-red gauge
   var bx=tx,by=y+34,bw=84;
   s+='<rect x="'+bx+'" y="'+by+'" width="'+bw+'" height="7" rx="3.5" fill="url(#hg)" opacity="'+(f||v===null?0.25:0.9)+'"/>';
@@ -178,7 +179,7 @@ function parse(dv){
 }
 function parseLim(dv){
  function g(o){return dv.getInt16(o,true);}
- L={chtWarn:g(0),chtDanger:g(2),spread:g(4),oilTWarn:g(6),oilTDanger:g(8),oilPDanger:g(10)/10,oilPWarn:g(12)/10,oilPWarnRpm:g(14),voltsLow:g(16)/100,voltsHigh:g(18)/100};
+ L={chtCold:L.chtCold,chtWarn:g(0),chtDanger:g(2),spread:g(4),oilTWarn:g(6),oilTDanger:g(8),oilPDanger:g(10)/10,oilPWarn:g(12)/10,oilPWarnRpm:g(14),voltsLow:g(16)/100,voltsHigh:g(18)/100};
 }
 function status(txt,live){var e=$('conn');e.className='pill'+(live?' live':'');$('connt').textContent=txt;$('btn').hidden=!!live;}
 async function keepAwake(){try{if('wakeLock' in navigator&&!wake){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',function(){wake=null;});}}catch(e){}}
