@@ -31,6 +31,7 @@
 .app footer a{color:var(--acc);text-decoration:none}
 @media (orientation:landscape) and (min-width:640px){.app .cyl{grid-template-columns:repeat(4,minmax(0,1fr))}}
 
+.app .eng{padding:8px 4px}.app .eng svg{display:block;width:100%;height:auto}
 .app .connect{background:#4fa3ff;color:#06121f;border:0;border-radius:999px;padding:6px 14px;font-weight:600;font-size:13px;cursor:pointer}
 .app .connect[hidden]{display:none}
 .app .hint{font-size:12px;color:var(--mute);margin:10px 2px 0;line-height:1.5}
@@ -39,12 +40,7 @@
 <header><div class="brand">Engine monitor<small>Air-cooled Type 1</small></div><div style="display:flex;gap:8px;align-items:center"><div class="pill" id="conn"><span class="dot"></span><span id="connt">Not connected</span></div><button class="connect" id="btn">Connect</button></div></header>
 <div class="banner b0" id="banner">All systems normal</div>
 <div class="sec">Cylinder head temperature</div>
-<div class="grid cyl">
-<div class="card"><div class="ch"><b>Cyl 3</b><span>&deg;F</span></div><svg class="g" viewBox="0 0 120 94" id="g3"></svg><div class="delta num" id="d3">&mdash;</div></div>
-<div class="card"><div class="ch"><b>Cyl 1</b><span>&deg;F</span></div><svg class="g" viewBox="0 0 120 94" id="g1"></svg><div class="delta num" id="d1">&mdash;</div></div>
-<div class="card"><div class="ch"><b>Cyl 4</b><span>&deg;F</span></div><svg class="g" viewBox="0 0 120 94" id="g4"></svg><div class="delta num" id="d4">&mdash;</div></div>
-<div class="card"><div class="ch"><b>Cyl 2</b><span>&deg;F</span></div><svg class="g" viewBox="0 0 120 94" id="g2"></svg><div class="delta num" id="d2">&mdash;</div></div>
-</div>
+<div class="card eng"><svg viewBox="0 0 400 236" id="eng" role="img" aria-label="Engine diagram with cylinder head temperatures"></svg></div>
 <div class="sec">Oil and electrical</div>
 <div class="grid">
 <div class="card"><div class="ch"><b>Oil pressure</b><span>psi</span></div><svg class="g" viewBox="0 0 120 94" id="gop"></svg></div>
@@ -80,6 +76,44 @@ function gauge(id,val,min,max,bands,col,txt){
  $(id).innerHTML=s;
 }
 var rb=$('rb');for(var k=0;k<20;k++)rb.appendChild(document.createElement('i'));
+
+// Top-down engine drawing: cyl 3/4 on the left, 1/2 on the right (same as the case markings)
+var POS={1:{side:1,row:0},2:{side:1,row:1},3:{side:-1,row:0},4:{side:-1,row:1}};
+function drawEngine(j){
+ var lo=100,hi=500,t=function(v){return cl((v-lo)/(hi-lo));};
+ var s='<defs><linearGradient id="hg" x1="0" x2="1">'+
+  '<stop offset="0" stop-color="'+C.ok+'"/><stop offset="'+t(L.chtWarn-25)+'" stop-color="'+C.ok+'"/>'+
+  '<stop offset="'+t(L.chtWarn)+'" stop-color="'+C.warn+'"/><stop offset="'+t(L.chtDanger)+'" stop-color="'+C.bad+'"/>'+
+  '<stop offset="1" stop-color="'+C.bad+'"/></linearGradient></defs>';
+ // fan shroud / case in the middle
+ s+='<rect x="158" y="22" width="84" height="172" rx="10" fill="#3a4450" stroke="#7d8a98"/>';
+ s+='<rect x="150" y="10" width="100" height="22" rx="5" fill="#46515e" stroke="#7d8a98"/>';
+ for(var k=0;k<9;k++)s+='<line x1="'+(158+k*10)+'" y1="13" x2="'+(158+k*10)+'" y2="29" stroke="#7d8a98"/>';
+ s+='<circle cx="200" cy="108" r="26" fill="#2c343e" stroke="#7d8a98"/><circle cx="200" cy="108" r="6" fill="#7d8a98"/>';
+ s+='<rect x="186" y="194" width="28" height="12" rx="3" fill="#46515e" stroke="#7d8a98"/><circle cx="200" cy="216" r="12" fill="#2c343e" stroke="#7d8a98"/>';
+ for(var n=1;n<=4;n++){
+  var P=POS[n],v=j.cht[n-1],f=j.fault[n-1];
+  var col=(f||v===null)?C.mute:v>=L.chtDanger?C.bad:v>=L.chtWarn?C.warn:C.ok;
+  var y=30+P.row*82,cx=P.side>0?242:98,w=60,h=74;
+  // cylinder with cooling fins, tinted by temperature
+  s+='<rect x="'+cx+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="6" fill="'+col+'" fill-opacity="'+(f||v===null?0.08:0.22)+'" stroke="'+col+'" stroke-width="1.5"/>';
+  for(var q=1;q<8;q++){var fx=cx+q*w/8;s+='<line x1="'+fx+'" y1="'+(y+6)+'" x2="'+fx+'" y2="'+(y+h-6)+'" stroke="'+col+'" stroke-opacity=".35"/>';}
+  s+='<text x="'+(cx+w/2)+'" y="'+(y+h/2+9)+'" text-anchor="middle" font-size="26" font-weight="700" fill="'+col+'" fill-opacity=".9">'+n+'</text>';
+  // reading beside the cylinder
+  var tx=P.side>0?310:6,anchor='start';
+  var txt=f?'FAULT':(v===null?'\u2014':Math.round(v)+'\u00b0');
+  s+='<text x="'+tx+'" y="'+(y+24)+'" font-size="'+(f?17:24)+'" font-weight="600" fill="'+(f||v===null?C.mute:C.txt)+'" font-family="ui-monospace,Menlo,monospace">'+txt+'</text>';
+  // small green-to-red gauge
+  var bx=tx,by=y+34,bw=84;
+  s+='<rect x="'+bx+'" y="'+by+'" width="'+bw+'" height="7" rx="3.5" fill="url(#hg)" opacity="'+(f||v===null?0.25:0.9)+'"/>';
+  if(!f&&v!==null){var mx=bx+t(v)*bw;s+='<path d="M'+mx+' '+(by-3)+'l-4-5h8z" fill="'+C.txt+'"/><rect x="'+(mx-1)+'" y="'+(by-1)+'" width="2" height="9" fill="'+C.txt+'"/>';}
+  // difference from the other cylinders
+  var sm=0,m=0;for(var o=0;o<4;o++)if(o!==n-1&&j.cht[o]!==null){sm+=j.cht[o];m++;}
+  var dt='',dc=C.mute;if(v!==null&&m>=2){var d=v-sm/m;dt=(d>=0?'+':'')+Math.round(d)+'\u00b0 vs avg';if(d>L.spread)dc=C.warn;}
+  s+='<text x="'+tx+'" y="'+(by+22)+'" font-size="11" fill="'+dc+'" font-family="ui-monospace,Menlo,monospace">'+dt+'</text>';
+ }
+ $('eng').innerHTML=s;
+}
 function message(j){
  if(j.level===0)return 'All systems normal';
  var run=j.rpm>=400,i,v;
@@ -122,14 +156,7 @@ function render(j){
  var b=$('banner');b.className='banner b'+j.level;b.textContent=message(j)+(j.muted?'  \u00b7  alarms muted':'');
  if(j.level>lastLevel&&!j.muted){if(navigator.vibrate)navigator.vibrate(j.level===2?[300,150,300,150,300]:[200]);beep();}
  lastLevel=j.level;
- for(var n=1;n<=4;n++){
-  var v=j.cht[n-1],f=j.fault[n-1];
-  var col=v===null?C.mute:v>=L.chtDanger?C.bad:v>=L.chtWarn?C.warn:C.ok;
-  gauge('g'+n,f?null:v,100,500,[[L.chtWarn,L.chtDanger,C.warn],[L.chtDanger,500,C.bad]],col,f?'FAULT':(v===null?'\u2014':Math.round(v)));
-  var s=0,m=0;for(var o=0;o<4;o++)if(o!==n-1&&j.cht[o]!==null){s+=j.cht[o];m++;}
-  var de=$('d'+n);
-  if(v!==null&&m>=2){var d=v-s/m;de.textContent=(d>=0?'+':'')+Math.round(d)+'\u00b0 vs avg';de.style.color=d>L.spread?C.warn:C.mute;}else{de.textContent='\u2014';de.style.color=C.mute;}
- }
+ drawEngine(j);
  var p=j.oilPsi;gauge('gop',p,0,80,[[0,L.oilPDanger,C.bad]],p===null?C.mute:(run&&p<L.oilPDanger?C.bad:C.ok),p===null?'\u2014':Math.round(p));
  var t=j.oilF;gauge('got',t,100,300,[[L.oilTWarn,L.oilTDanger,C.warn],[L.oilTDanger,300,C.bad]],t===null?C.mute:t>=L.oilTDanger?C.bad:t>=L.oilTWarn?C.warn:C.ok,t===null?'\u2014':Math.round(t));
  $('rpm').textContent=Math.round(j.rpm);
