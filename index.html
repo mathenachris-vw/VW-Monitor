@@ -1,0 +1,191 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b0d10"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><title>Engine monitor</title><style>html,body{margin:0;background:#0b0d10}
+.app{--bg:#0b0d10;--card:#14181d;--line:#232a31;--txt:#e8edf2;--mute:#8a96a3;--ok:#2ecc8f;--warn:#f5a623;--bad:#ff4d4f;--acc:#4fa3ff;background:var(--bg);color:var(--txt);font:14px/1.4 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;padding:14px;max-width:760px;margin:0 auto;border-radius:16px}
+.app *{box-sizing:border-box}
+.app .num{font-variant-numeric:tabular-nums;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.app header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.app .brand{font-size:15px;font-weight:600;letter-spacing:.02em}
+.app .brand small{display:block;font-size:11px;font-weight:400;color:var(--mute);letter-spacing:0}
+.app .pill{font-size:11px;padding:4px 9px;border-radius:999px;border:1px solid var(--line);color:var(--mute);display:flex;align-items:center;gap:6px}
+.app .dot{width:7px;height:7px;border-radius:50%;background:var(--mute)}
+.app .live .dot{background:var(--ok)}
+.app .banner{border-radius:10px;padding:10px 12px;font-weight:600;font-size:13px;margin-bottom:4px;border:1px solid}
+.app .b0{background:rgba(46,204,143,.08);border-color:rgba(46,204,143,.35);color:var(--ok)}
+.app .b1{background:rgba(245,166,35,.1);border-color:rgba(245,166,35,.5);color:var(--warn)}
+.app .b2{background:rgba(255,77,79,.15);border-color:rgba(255,77,79,.65);color:var(--bad);animation:vwpulse 1s infinite}
+@keyframes vwpulse{50%{opacity:.55}}
+.app .sec{font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.08em;margin:16px 2px 8px}
+.app .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.app .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.app .ch{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
+.app .ch b{color:var(--txt);font-weight:600}
+.app svg.g{display:block;width:100%;height:auto}
+.app .delta{font-size:11px;text-align:center;color:var(--mute);margin-top:-2px}
+.app .big{font-size:28px;font-weight:600;margin-top:6px}
+.app .rpmbar{display:flex;gap:3px;margin-top:10px}
+.app .rpmbar i{flex:1;height:10px;border-radius:2px;background:#1f262d}
+.app .vs{font-size:12px;margin-top:10px}
+.app canvas{width:100%;height:120px;display:block}
+.app .legend{display:flex;gap:14px;font-size:11px;color:var(--mute);margin-top:8px}
+.app .legend i{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.app footer{display:flex;justify-content:space-between;align-items:center;margin-top:16px;font-size:12px}
+.app footer a{color:var(--acc);text-decoration:none}
+@media (orientation:landscape) and (min-width:640px){.app .cyl{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+.app .connect{background:#4fa3ff;color:#06121f;border:0;border-radius:999px;padding:6px 14px;font-weight:600;font-size:13px;cursor:pointer}
+.app .connect[hidden]{display:none}
+.app .hint{font-size:12px;color:var(--mute);margin:10px 2px 0;line-height:1.5}
+</style></head><body>
+<div class="app">
+<header><div class="brand">Engine monitor<small>Air-cooled Type 1</small></div><div style="display:flex;gap:8px;align-items:center"><div class="pill" id="conn"><span class="dot"></span><span id="connt">Not connected</span></div><button class="connect" id="btn">Connect</button></div></header>
+<div class="banner b0" id="banner">All systems normal</div>
+<div class="sec">Cylinder head temperature</div>
+<div class="grid cyl">
+<div class="card"><div class="ch"><b>Cyl 3</b><span>&deg;F</span></div><svg class="g" viewBox="0 0 120 94" id="g3"></svg><div class="delta num" id="d3">&mdash;</div></div>
+<div class="card"><div class="ch"><b>Cyl 1</b><span>&deg;F</span></div><svg class="g" viewBox="0 0 120 94" id="g1"></svg><div class="delta num" id="d1">&mdash;</div></div>
+<div class="card"><div class="ch"><b>Cyl 4</b><span>&deg;F</span></div><svg class="g" viewBox="0 0 120 94" id="g4"></svg><div class="delta num" id="d4">&mdash;</div></div>
+<div class="card"><div class="ch"><b>Cyl 2</b><span>&deg;F</span></div><svg class="g" viewBox="0 0 120 94" id="g2"></svg><div class="delta num" id="d2">&mdash;</div></div>
+</div>
+<div class="sec">Oil and electrical</div>
+<div class="grid">
+<div class="card"><div class="ch"><b>Oil pressure</b><span>psi</span></div><svg class="g" viewBox="0 0 120 94" id="gop"></svg></div>
+<div class="card"><div class="ch"><b>Oil temp</b><span>&deg;F</span></div><svg class="g" viewBox="0 0 120 94" id="got"></svg></div>
+<div class="card"><div class="ch"><b>Engine speed</b><span>rpm</span></div><div class="big num" id="rpm">0</div><div class="rpmbar" id="rb"></div></div>
+<div class="card"><div class="ch"><b>Charging</b><span>volts</span></div><div class="big num" id="v">&mdash;</div><div class="vs" id="vs">&mdash;</div></div>
+</div>
+<div class="sec">CHT trend &middot; last 5 min</div>
+<div class="card"><canvas id="tr"></canvas><div class="legend"><span><i style="background:#4fa3ff"></i>Cyl 1</span><span><i style="background:#2ecc8f"></i>Cyl 2</span><span><i style="background:#f5a623"></i>Cyl 3</span><span><i style="background:#c58bff"></i>Cyl 4</span></div></div>
+<footer><span id="mute" style="color:var(--mute)"></span></footer>
+<p class="hint" id="hint">Tap Connect and pick VW-Monitor. To download drive logs, join the VW-Monitor Wi-Fi and open http://192.168.4.1/log.csv</p>
+</div>
+<script>
+(function(){
+var SVC='a3c87500-8ed3-4bdf-8a39-a01bebede295',DATA='a3c87501-8ed3-4bdf-8a39-a01bebede295',LIM='a3c87502-8ed3-4bdf-8a39-a01bebede295';
+var HAS_BT=!!(navigator.bluetooth);
+var L={chtWarn:400,chtDanger:450,spread:40,oilTWarn:230,oilTDanger:250,oilPDanger:5,oilPWarn:15,oilPWarnRpm:2000,voltsLow:12.5,voltsHigh:15.2};
+var C={ok:'#2ecc8f',warn:'#f5a623',bad:'#ff4d4f',track:'#1f262d',mute:'#8a96a3',txt:'#e8edf2'};
+var COLS=['#4fa3ff','#2ecc8f','#f5a623','#c58bff'];
+var H=[[],[],[],[]],ticks=0,CAP=150,dev=null,wake=null,lastLevel=0,audio=null;
+function $(i){return document.getElementById(i);}
+function pt(t,r){var a=(150+240*t)*Math.PI/180;return [60+r*Math.cos(a),58+r*Math.sin(a)];}
+function arc(t1,t2,r){if(t2-t1<0.002)return '';var p=pt(t1,r),q=pt(t2,r),lg=(t2-t1)*240>180?1:0;return 'M'+p[0].toFixed(1)+' '+p[1].toFixed(1)+'A'+r+' '+r+' 0 '+lg+' 1 '+q[0].toFixed(1)+' '+q[1].toFixed(1);}
+function cl(x){return Math.max(0,Math.min(1,x));}
+function gauge(id,val,min,max,bands,col,txt){
+ var t=function(v){return cl((v-min)/(max-min));};
+ var s='<path d="'+arc(0,1,44)+'" stroke="'+C.track+'" stroke-width="8" fill="none" stroke-linecap="round"/>';
+ for(var i=0;i<bands.length;i++){var b=bands[i];s+='<path d="'+arc(t(b[0]),t(b[1]),53)+'" stroke="'+b[2]+'" stroke-width="2.5" fill="none" opacity=".85"/>';}
+ if(val!==null)s+='<path d="'+arc(0,Math.max(0.004,t(val)),44)+'" stroke="'+col+'" stroke-width="8" fill="none" stroke-linecap="round"/>';
+ s+='<text x="60" y="65" text-anchor="middle" font-size="'+(String(txt).length>4?15:23)+'" font-weight="600" fill="'+(val===null?C.mute:C.txt)+'" font-family="ui-monospace,Menlo,monospace">'+txt+'</text>';
+ var a=pt(0,44),e=pt(1,44);
+ s+='<text x="'+a[0].toFixed(0)+'" y="91" text-anchor="middle" font-size="9" fill="'+C.mute+'">'+min+'</text><text x="'+e[0].toFixed(0)+'" y="91" text-anchor="middle" font-size="9" fill="'+C.mute+'">'+max+'</text>';
+ $(id).innerHTML=s;
+}
+var rb=$('rb');for(var k=0;k<20;k++)rb.appendChild(document.createElement('i'));
+function message(j){
+ if(j.level===0)return 'All systems normal';
+ var run=j.rpm>=400,i,v;
+ var dz=[],wn=[];
+ for(i=0;i<4;i++){v=j.cht[i];if(v!==null&&v>=L.chtDanger)dz.push('Cyl '+(i+1)+' CHT danger '+Math.round(v)+'\u00b0F');}
+ if(j.oilF!==null&&j.oilF>=L.oilTDanger)dz.push('Oil temp danger '+Math.round(j.oilF)+'\u00b0F');
+ if(run&&j.oilPsi!==null&&j.oilPsi<L.oilPDanger)dz.push('LOW OIL PRESSURE '+j.oilPsi.toFixed(1)+' psi');
+ if(j.level===2&&dz.length)return dz[0];
+ for(i=0;i<4;i++){if(j.fault[i])wn.push('Cyl '+(i+1)+' sensor fault');}
+ for(i=0;i<4;i++){v=j.cht[i];if(v!==null&&v>=L.chtWarn)wn.push('Cyl '+(i+1)+' CHT high '+Math.round(v)+'\u00b0F');}
+ if(run)for(i=0;i<4;i++){v=j.cht[i];if(v===null)continue;var s=0,m=0;for(var o=0;o<4;o++)if(o!==i&&j.cht[o]!==null){s+=j.cht[o];m++;}if(m>=2&&v-s/m>L.spread)wn.push('Cyl '+(i+1)+' running '+Math.round(v-s/m)+'\u00b0F hotter than others');}
+ if(j.oilF!==null&&j.oilF>=L.oilTWarn)wn.push('Oil temp high '+Math.round(j.oilF)+'\u00b0F');
+ if(run&&j.oilPsi!==null&&j.rpm>L.oilPWarnRpm&&j.oilPsi<L.oilPWarn)wn.push('Oil pressure low for RPM');
+ if(run&&j.volts!==null&&j.volts<L.voltsLow)wn.push('Not charging '+j.volts.toFixed(1)+' V');
+ if(run&&j.volts!==null&&j.volts>L.voltsHigh)wn.push('Overcharging '+j.volts.toFixed(1)+' V');
+ if(j.isFault){for(i=0;i<wn.length;i++)if(wn[i].indexOf('fault')>=0)return wn[i];}
+ return wn[0]||dz[0]||'Check engine monitor';
+}
+function demo(s){
+ var base=355+10*Math.sin(s/20),c3=base+45+8*Math.sin(s/4),d=c3-(base+8.67);
+ return {cht:[base+3,base+8,c3,base+15],fault:[false,false,false,false],oilPsi:36+3*Math.sin(s/5),oilF:205+4*Math.sin(s/30),rpm:2600+400*Math.sin(s/6),volts:14.1+0.05*Math.sin(s),level:d>40?1:0,muted:false,isFault:false};
+}
+function draw(){
+ var cv=$('tr'),dpr=window.devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;
+ if(!w)return;cv.width=w*dpr;cv.height=h*dpr;var x=cv.getContext('2d');x.scale(dpr,dpr);
+ var all=[];for(var c=0;c<4;c++)for(var i=0;i<H[c].length;i++)if(H[c][i]!==null)all.push(H[c][i]);
+ if(!all.length)return;
+ var lo=Math.min.apply(null,all)-15,hi=Math.max(Math.max.apply(null,all)+15,lo+40);
+ var Y=function(v){return h-6-(v-lo)/(hi-lo)*(h-12);};
+ x.strokeStyle='#1c232a';x.lineWidth=1;for(var g=1;g<4;g++){x.beginPath();x.moveTo(0,h*g/4);x.lineTo(w,h*g/4);x.stroke();}
+ if(L.chtWarn>lo&&L.chtWarn<hi){x.strokeStyle=C.warn;x.setLineDash([4,4]);x.beginPath();x.moveTo(0,Y(L.chtWarn));x.lineTo(w,Y(L.chtWarn));x.stroke();x.setLineDash([]);}
+ x.fillStyle=C.mute;x.font='10px ui-monospace,Menlo,monospace';x.fillText(Math.round(hi)+'\u00b0',4,12);x.fillText(Math.round(lo)+'\u00b0',4,h-4);
+ for(var c2=0;c2<4;c2++){var a=H[c2],st=false;x.strokeStyle=COLS[c2];x.lineWidth=1.7;x.beginPath();
+  for(var j=0;j<a.length;j++){if(a[j]===null){st=false;continue;}var px=w-(a.length-1-j)*(w/(CAP-1)),py=Y(a[j]);if(!st){x.moveTo(px,py);st=true;}else x.lineTo(px,py);}
+  x.stroke();}
+}
+function beep(){try{if(!audio)return;var o=audio.createOscillator(),g=audio.createGain();o.frequency.value=1800;g.gain.value=0.15;o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+0.25);}catch(e){}}
+function render(j){
+ var run=j.rpm>=400;
+ var b=$('banner');b.className='banner b'+j.level;b.textContent=message(j)+(j.muted?'  \u00b7  alarms muted':'');
+ if(j.level>lastLevel&&!j.muted){if(navigator.vibrate)navigator.vibrate(j.level===2?[300,150,300,150,300]:[200]);beep();}
+ lastLevel=j.level;
+ for(var n=1;n<=4;n++){
+  var v=j.cht[n-1],f=j.fault[n-1];
+  var col=v===null?C.mute:v>=L.chtDanger?C.bad:v>=L.chtWarn?C.warn:C.ok;
+  gauge('g'+n,f?null:v,100,500,[[L.chtWarn,L.chtDanger,C.warn],[L.chtDanger,500,C.bad]],col,f?'FAULT':(v===null?'\u2014':Math.round(v)));
+  var s=0,m=0;for(var o=0;o<4;o++)if(o!==n-1&&j.cht[o]!==null){s+=j.cht[o];m++;}
+  var de=$('d'+n);
+  if(v!==null&&m>=2){var d=v-s/m;de.textContent=(d>=0?'+':'')+Math.round(d)+'\u00b0 vs avg';de.style.color=d>L.spread?C.warn:C.mute;}else{de.textContent='\u2014';de.style.color=C.mute;}
+ }
+ var p=j.oilPsi;gauge('gop',p,0,80,[[0,L.oilPDanger,C.bad]],p===null?C.mute:(run&&p<L.oilPDanger?C.bad:C.ok),p===null?'\u2014':Math.round(p));
+ var t=j.oilF;gauge('got',t,100,300,[[L.oilTWarn,L.oilTDanger,C.warn],[L.oilTDanger,300,C.bad]],t===null?C.mute:t>=L.oilTDanger?C.bad:t>=L.oilTWarn?C.warn:C.ok,t===null?'\u2014':Math.round(t));
+ $('rpm').textContent=Math.round(j.rpm);
+ var seg=rb.children,lit=Math.round(cl(j.rpm/6000)*20);
+ for(var q=0;q<20;q++){var r=(q+1)*300;seg[q].style.background=q<lit?(r>5000?C.bad:r>4200?C.warn:'#4fa3ff'):'#1f262d';}
+ var vv=j.volts,vs=$('vs');$('v').textContent=vv===null?'\u2014':vv.toFixed(1);
+ if(!run){vs.textContent='Engine off';vs.style.color=C.mute;}
+ else if(vv!==null&&vv<L.voltsLow){vs.textContent='Not charging';vs.style.color=C.warn;}
+ else if(vv!==null&&vv>L.voltsHigh){vs.textContent='Overcharging';vs.style.color=C.warn;}
+ else{vs.textContent='Charging normally';vs.style.color=C.ok;}
+ $('mute').textContent=j.muted?'Alarms muted on the monitor':'';
+ if(ticks++%4===0){for(var c=0;c<4;c++){H[c].push(j.fault[c]?null:j.cht[c]);if(H[c].length>CAP)H[c].shift();}}
+ draw();
+}
+function parse(dv){
+ function i16(o){var v=dv.getInt16(o,true);return v===-32768?null:v;}
+ var f=dv.getUint8(17),p=i16(8),vr=dv.getUint16(12,true);
+ return {cht:[i16(0),i16(2),i16(4),i16(6)],fault:[!!(f&1),!!(f&2),!!(f&4),!!(f&8)],oilPsi:p===null?null:p/10,oilF:i16(10),volts:vr===0xFFFF?null:vr/100,rpm:dv.getUint16(14,true),level:dv.getUint8(16),muted:!!(f&16),isFault:!!(f&32)};
+}
+function parseLim(dv){
+ function g(o){return dv.getInt16(o,true);}
+ L={chtWarn:g(0),chtDanger:g(2),spread:g(4),oilTWarn:g(6),oilTDanger:g(8),oilPDanger:g(10)/10,oilPWarn:g(12)/10,oilPWarnRpm:g(14),voltsLow:g(16)/100,voltsHigh:g(18)/100};
+}
+function status(txt,live){var e=$('conn');e.className='pill'+(live?' live':'');$('connt').textContent=txt;$('btn').hidden=!!live;}
+async function keepAwake(){try{if('wakeLock' in navigator&&!wake){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',function(){wake=null;});}}catch(e){}}
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&dev&&dev.gatt.connected)keepAwake();});
+async function attach(device){
+ dev=device;
+ if(!dev._hooked){dev.addEventListener('gattserverdisconnected',onLost);dev._hooked=true;}
+ status('Connecting\u2026',false);$('btn').hidden=true;
+ var server=await dev.gatt.connect();
+ var svc=await server.getPrimaryService(SVC);
+ try{parseLim(await (await svc.getCharacteristic(LIM)).readValue());}catch(e){}
+ var ch=await svc.getCharacteristic(DATA);
+ ch.addEventListener('characteristicvaluechanged',function(ev){render(parse(ev.target.value));});
+ await ch.startNotifications();
+ status('Live',true);keepAwake();
+}
+function onLost(){status('Reconnecting\u2026',false);$('btn').hidden=true;setTimeout(retry,2000);}
+async function retry(){if(!dev||dev.gatt.connected)return;try{await attach(dev);}catch(e){status('Out of range \u2014 retrying',false);$('btn').hidden=false;setTimeout(retry,4000);}}
+$('btn').addEventListener('click',async function(){
+ try{if(!audio)audio=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}
+ if(!HAS_BT){alert('Bluetooth is not available in this browser. Use Chrome on Android.');return;}
+ try{var d=await navigator.bluetooth.requestDevice({filters:[{services:[SVC]}]});await attach(d);}
+ catch(e){if(e&&e.name!=='NotFoundError')status('Could not connect',false);$('btn').hidden=false;}
+});
+async function autoConnect(){
+ if(!HAS_BT||!navigator.bluetooth.getDevices)return;
+ try{var list=await navigator.bluetooth.getDevices();if(list.length){await attach(list[0]);}}catch(e){status('Not connected',false);$('btn').hidden=false;}
+}
+if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(function(){});}
+if(!HAS_BT||location.protocol!=='https:'&&location.hostname!=='localhost'){
+ var t0=Date.now()/1000;for(var n=CAP-1;n>=0;n--){var dd=demo(-n*2);for(var c=0;c<4;c++)H[c].push(dd.cht[c]);}
+ status('Demo',true);$('btn').hidden=!HAS_BT;
+ setInterval(function(){render(demo(Date.now()/1000-t0));},500);
+}else{autoConnect();}
+})();
+</script>
+</body></html>
